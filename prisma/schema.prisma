@@ -1,0 +1,103 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Rol {
+  TRABAJADOR
+  JEFE
+  ADMIN
+}
+
+enum TipoRecibo {
+  VIAJE
+  CAJA_CHICA
+}
+
+enum EstadoRecibo {
+  BORRADOR
+  ENVIADO
+  APROBADO
+  OBSERVADO
+  RECHAZADO
+}
+
+enum Categoria {
+  ALIMENTACION
+  HOSPEDAJE
+  PASAJES
+  MOVILIDAD
+  COMBUSTIBLE
+  OTROS
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  nombre    String
+  rol       Rol      @default(TRABAJADOR)
+  recibos   Recibo[]
+  createdAt DateTime @default(now())
+}
+
+model Recibo {
+  id          String       @id @default(cuid())
+  tipo        TipoRecibo
+  estado      EstadoRecibo @default(BORRADOR)
+  moneda      String       @default("PEN")
+  total       Decimal      @default(0)
+  saldo       Decimal      @default(0)
+  observacion String?
+  fechaInicio DateTime?
+  fechaFin    DateTime?
+  createdById String
+  createdBy   User         @relation(fields: [createdById], references: [id])
+  encargadoId String?
+  items       Item[]
+  adjuntos    Archivo[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model Item {
+  id          String    @id @default(cuid())
+  reciboId    String
+  recibo      Recibo    @relation(fields: [reciboId], references: [id])
+  fecha       DateTime
+  ruc         String
+  razonSocial String
+  descripcion String
+  categoria   Categoria
+  egreso      Decimal
+  saldo       Decimal
+}
+
+model Archivo {
+  id       String   @id @default(cuid())
+  reciboId String
+  recibo   Recibo   @relation(fields: [reciboId], references: [id])
+  url      String
+  nombre   String
+  tipo     String
+  creadoEn DateTime @default(now())
+}
+
+model Auditoria {
+  id        String   @id @default(cuid())
+  entidad   String
+  entidadId String
+  accion    String
+  actorId   String
+  data      Json?
+  creadoEn  DateTime @default(now())
+}
